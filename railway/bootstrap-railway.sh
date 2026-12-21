@@ -17,7 +17,8 @@ mkdir -p /etc/ssl/vpn
 echo "[$(date)] bootstrap start" >> "$LOG"
 
 # 1. Ambil ws-ssh.py
-if [ ! -f /opt/ws-ssh.py ]; then
+# selalu ambil versi terbaru biar cocok dengan bootstrap
+if true; then
   mkdir -p /opt
   wget -qO /opt/ws-ssh.py "$REPO/ws-ssh.py" || echo "gagal download ws-ssh.py" >> "$LOG"
 fi
