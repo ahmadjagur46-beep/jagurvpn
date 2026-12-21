@@ -1,40 +1,42 @@
 #!/bin/bash
-
-clear
 clear
 apt update -y && apt upgrade -y
 apt install python3 python3-pip git -y
 apt-get install libjpeg-dev zlib1g-dev -y
-cd /etc/
-git clone https://github.com/USERNAMELU/dobot.git
-pip3 install -r /etc/bot/requirements.txt
+
+if [ ! -d "/etc/dobot" ]; then
+  git clone https://github.com/ahmadjagur46-beep/dobot.git /etc/dobot
+fi
+cd /etc/dobot
+pip3 install -r requirements.txt
 
 clear
-read -e -p "[*] Input your Nama Store : " nama
-read -e -p "[*] Input your Bot Token : " bottoken
-read -e -p "[*] Input Your Id Telegram :" admin
+read -e -p "[*] Input Bot Token (dari @BotFather): " bottoken
+read -e -p "[*] Input ID Telegram admin (angka): " admin
+read -e -p "[*] Input Domain VPS: " domain
 
-sed -i "s/NAMA STORE/$nama/g" /etc/dobot.git/config.json &> /dev/null
-sed -i "s/BOT TOKEN/$bottoken/g" /etc/dobot.git/config.json &> /dev/null
-sed -i "s/ID TELEGRAM/$admin/g" /etc/dobot.git/config.json &> /dev/null
- 
-cat > /etc/systemd/system/dobot.git << END
+cat > /etc/dobot/kyt/var.txt <<END
+BOT_TOKEN = "${bottoken}"
+ADMIN = "${admin}"
+DOMAIN = "${domain}"
+END
+
+cat > /etc/systemd/system/dobot.service <<END
 [Unit]
-Description=SGDO
+Description=Dobot VPN Panel Bot
 After=network.target
 
 [Service]
-WorkingDirectory=/etc/bot
-ExecStart=/usr/bin/python3 -m main
+WorkingDirectory=/etc/dobot
+ExecStart=/usr/bin/python3 -m kyt
 Restart=always
 
 [Install]
 WantedBy=multi-user.target
 END
 
-systemctl enable bot
-systemctl start bot
+systemctl daemon-reload
+systemctl enable dobot
+systemctl restart dobot
 
-cd
-rm install.sh
-echo -e "Sukses Create Panel BOT Digital Ocean /start di bot untuk mulai"
+echo -e "Sukses install bot. Cek status: systemctl status dobot"
