@@ -8,6 +8,6 @@
    chmod +x setup.sh && ./setup.sh
 4. Yang dihapus dari versi asli:
    - Cek lisensi IP (ipmini) -> jalan di VPS apapun
-   - Notif Telegram ke owner (@Arya77pro) pas install
+   - Notif Telegram ke owner (@Ajagur) pas install
    - Semua link download diarahkan ke repo LU
 5. Menu utama tetap binary asli (sama persis tampilan & fungsi)
