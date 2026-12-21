@@ -18,6 +18,15 @@ say() { echo "[$(date -u +%FT%TZ)] $*"; echo "[$(date -u +%FT%TZ)] $*" >> "$LOG"
 
 say "start.sh begin on $(hostname)"
 
+# 0. Pastikan openssh-server + tools ada (image Railway = ubuntu:22.04 polos)
+if [ ! -x /usr/sbin/sshd ]; then
+  say "installing openssh-server..."
+  apt-get update -qq >/dev/null 2>&1
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server >/dev/null 2>&1
+  say "openssh-server installed: $(ls -la /usr/sbin/sshd 2>&1)"
+fi
+mkdir -p /run/sshd
+
 # 1. Ambil ws-ssh.py (retry 3x, tulis .new lalu mv -> hindari ETXTBSY)
 for i in 1 2 3; do
   if command -v python3 >/dev/null 2>&1; then
