@@ -1,0 +1,13 @@
+=== SCT CLEAN (versi jagur) ===
+1. Upload folder ini ke repo GitHub lu (nama bebas, mis: sct)
+2. GANTI semua "USERNAMELU" jadi username GitHub lu:
+   grep -rl "USERNAMELU" . | xargs sed -i 's/USERNAMELU/username-github-lu/g'
+3. Install di VPS baru (Ubuntu 20.04/22.04, debian 10/11):
+   apt update -y && apt install -y bzip2 gzip wget init coreutils openssl git screen curl jq
+   wget -q https://raw.githubusercontent.com/ahmadjagur46-beep/jagurvpn/main/setup.sh
+   chmod +x setup.sh && ./setup.sh
+4. Yang dihapus dari versi asli:
+   - Cek lisensi IP (ipmini) -> jalan di VPS apapun
+   - Notif Telegram ke owner (@Arya77pro) pas install
+   - Semua link download diarahkan ke repo LU
+5. Menu utama tetap binary asli (sama persis tampilan & fungsi)
