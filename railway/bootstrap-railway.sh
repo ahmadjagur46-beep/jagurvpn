@@ -16,12 +16,10 @@ mkdir -p /etc/ssl/vpn
 
 echo "[$(date)] bootstrap start" >> "$LOG"
 
-# 1. Ambil ws-ssh.py
-# selalu ambil versi terbaru biar cocok dengan bootstrap
-if true; then
-  mkdir -p /opt
-  wget -qO /opt/ws-ssh.py "$REPO/ws-ssh.py" || echo "gagal download ws-ssh.py" >> "$LOG"
-fi
+# 1. Ambil ws-ssh.py (download ke temp lalu mv — kalau langsung tulis ke file
+#    yang lagi di-execute, Linux nolak dengan ETXTBSY)
+mkdir -p /opt
+wget -qO /opt/ws-ssh.py.new "$REPO/ws-ssh.py" && mv -f /opt/ws-ssh.py.new /opt/ws-ssh.py || echo "gagal download ws-ssh.py" >> "$LOG"
 chmod +x /opt/ws-ssh.py 2>/dev/null
 
 # 2. Cert TLS (self-signed, 10 tahun)
