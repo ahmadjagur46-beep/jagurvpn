@@ -1,14 +1,8 @@
 #!/bin/bash
 function CEKIP () {
-MYIP=$(curl -sS ipv4.icanhazip.com)
-if [[ $MYIP == $IPVPS ]]; then
+# Tanpa cek lisensi IP — jalan di VPS apapun
 domain
 Casper2
-else
-  key2
-  domain
-  Casper2
-fi
 }
 clear
 red='\e[1;31m'
