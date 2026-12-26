@@ -1,0 +1,14 @@
+[dj-sshd]
+enabled = true
+filter = sshd
+backend = systemd
+port = 22
+protocol = tcp
+banaction = nftables-multiport
+usedns = no
+ignoreself = true
+maxretry = 5
+findtime = 600
+bantime = 3600
+bantime.increment = false
+bantime.rndtime = 0
