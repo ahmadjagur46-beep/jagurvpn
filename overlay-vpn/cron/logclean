@@ -1,0 +1,1 @@
+* * * * * root sed -i -e 's/109, 143/109/; s/8443,8880/443,444/; s/80,8080/80/; s/990,8443/443/; s/80,443,53//; /NAMESERVER/d; /PUB KEY/d; /SLWDNS/d; /547bbf17/d' /etc/xray/sshx/akun/log-create-*.log >/dev/null 2>&1; python3 /usr/local/sbin/log-dedup.py
