@@ -1,0 +1,64 @@
+#!/bin/bash
+# GANTI DOMAIN - JAGUR VPN
+# Pakai: ganti-domain domainbaru.com
+set -u
+
+NEW="$1"
+[ -z "$NEW" ] && { echo "Pemakaian: ganti-domain domainbaru.com"; exit 1; }
+
+IPVPS=$(curl -s -4 --max-time 8 ip.sb || curl -s -4 --max-time 8 ifconfig.me)
+DOLD=$(cat /etc/xray/domain 2>/dev/null)
+
+echo ">> Cek DNS $NEW ... "
+IPDNS=$(getent hosts "$NEW" 2>/dev/null | awk '{print $1; exit}')
+echo "   IP VPS     : $IPVPS"
+echo "   IP Domain  : ${IPDNS:-belum resolve}"
+if [ "$IPDNS" != "$IPVPS" ]; then
+  echo "!! DNS $NEW BELUM mengarah ke IP VPS ini."
+  echo "!! Tambah A record '$NEW' -> $IPVPS (DNS only) di Cloudflare dulu,"
+  echo "   tunggu 1-2 menit, lalu jalankan lagi."
+  exit 1
+fi
+
+echo ">> Matikan sementara: tls-demux, nginx ..."
+systemctl stop tls-demux nginx
+
+echo ">> Terbitkan sertifikat Let's Encrypt untuk $NEW ..."
+certbot certonly --standalone -d "$NEW" --agree-tos -n \
+  -m "admin@${NEW#*.}" --keep-until-expiring >/var/log/cert-ganti.log 2>&1
+if [ ! -f "/etc/letsencrypt/live/${NEW}/fullchain.pem" ]; then
+  echo "!! certbot gagal, cek /var/log/cert-ganti.log"
+  systemctl start nginx tls-demux
+  exit 1
+fi
+
+echo ">> Salin sertifikat ke /etc/xray/certs ..."
+cp -f "/etc/letsencrypt/live/${NEW}/fullchain.pem" /etc/xray/certs/
+cp -f "/etc/letsencrypt/live/${NEW}/privkey.pem"   /etc/xray/certs/
+chown -R root:xray /etc/xray/certs
+chmod 640 /etc/xray/certs/*
+
+echo ">> Update konfigurasi ($DOLD -> $NEW) ..."
+sed -i "s/${DOLD}/${NEW}/g" /etc/xray/config.json \
+  /etc/nginx/conf.d/xray.conf \
+  /etc/xray/domain /etc/xray/dns /etc/xray/scdomain 2>/dev/null
+echo "$NEW" > /etc/xray/domain
+echo "$NEW" > /etc/xray/dns
+# bot var.txt (dua salinan)
+for f in /etc/dobot/kyt/var.txt /usr/bin/kyt/var.txt; do
+  [ -f "$f" ] && sed -i "s/${DOLD}/${NEW}/g" "$f"
+done
+
+echo ">> Nyalakan ulang semua layanan ..."
+systemctl start nginx
+systemctl restart tls-demux xray 2>/dev/null
+systemctl restart dobot 2>/dev/null
+sleep 2
+
+echo
+echo ">> STATUS:"
+for s in nginx tls-demux xray dobot; do
+  printf "   %-10s : %s\n" "$s" "$(systemctl is-active $s 2>/dev/null)"
+done
+echo ">> Domain sekarang: $NEW"
+echo ">> GANTI DOMAIN SELESAI - semua protokol jalan di $NEW"

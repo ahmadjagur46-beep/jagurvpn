@@ -155,3 +155,7 @@ echo "╚═══════════════════════�
 echo " Tunnel  : SSL 443 (tls-demux) | WS 80 | SSH 109/2269"
 echo " Domain  : ${DOMAIN}"
 echo " Menu    : ketik 'menu' di terminal VPS"
+
+# ---------- FASE 4: command ganti-domain ----------
+install -m 755 overlay-vpn/bin/ganti-domain /usr/bin/ganti-domain
+echo ">> command ganti-domain terpasang: jalankan ganti-domain domainbaru.com di terminal"
