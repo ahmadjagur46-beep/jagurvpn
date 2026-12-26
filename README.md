@@ -1,24 +1,36 @@
-<h1 align="center"> VPN TUNNELING SCRIPT </h1>
+# JAGUR VPN — ALL-IN-ONE INSTALLER
 
-### Install di VPS lu sendiri (Ubuntu 20.04/22.04, Debian 10/11)
+Installer VPN Tunnel (SSH WS/SSL, VMESS/VLESS/TROJAN) + Bot Telegram dalam 1 script.
+Semua konfigurasi sudah versi JAGUR × BOCIM VPN — tinggal jalanin, gak perlu setting manual.
 
-```
-apt update -y && apt install -y bzip2 gzip wget init coreutils openssl git screen curl jq && wget -q https://raw.githubusercontent.com/ahmadjagur46-beep/jagurvpn/main/setup.sh && chmod +x setup.sh && ./setup.sh
-```
+## Fitur
+- ✅ SSL gabung 1 port 443 (tls-demux): SSH WS + VMESS/VLESS/TROJAN WS
+- ✅ Xray 24.11.30 (stabil) + config 2-file (menu aman, akun gak ilang)
+- ✅ SSH: OpenSSH 2269 (admin) + Dropbear 109, banner BOCIM VPN
+- ✅ Fail2ban + logclean otomatis
+- ✅ Bot Telegram @jagurcel_bot (menu panel, auto bersih chat)
+- ✅ SlowDNS (dnstt) siap pasang di port 53
 
-### Fitur
-- SSH WS / SSH SSL / OHP
-- VLESS, VMESS, TROJAN (TLS & non-TLS)
-- SlowDNS (dnstt)
-- NoobzVPN, UDP Custom
-- Bot Telegram (bikin/hapus/list akun dari bot)
-- Backup & Restore
-- Auto-reboot, cek bandwidth, limiter, trial akun
+## Cara Install (VPS baru, Ubuntu 24.04)
+```
+bash <(curl -sL raw.githubusercontent.com/ahmadjagur46-beep/jagurvpn/main/install-all.sh)
+```
+1. Masukkan domain VPS + email (domain harus sudah mengarah ke IP VPS)
+2. Jawab pertanyaan installer dasar (kalau ditanya reboot → jawab `n`)
+3. Sisanya otomatis: tuning + sertifikat + services
+4. Kalau mau bot telegram, jawab `y` → isi token bot + ID admin
 
-### Info
-- Tanpa cek lisensi IP — jalan di VPS apapun
-- Semua service bisa dimanage lewat menu `menu` (login SSH user root)
-- Ganti `jagurvpn` di README ini & di file script kalo mau pake username GitHub sendiri:
-```
-grep -rl "jagurvpn" . | xargs sed -i 's/jagurvpn/username-github-lu/g'
-```
+## Login & Port
+| Layanan | Port |
+|---|---|
+| SSL/WS (semua protokol) | 443 |
+| SSH WS | 80 |
+| Dropbear | 109 |
+| OpenSSH (admin) | 2269 |
+| SlowDNS | 53 (UDP, opsional) |
+
+## Menu
+Ketik `menu` di terminal VPS untuk bikin/hapus akun.
+
+---
+Powered by **BOCIM VPN** × **JAGUR VPN**
