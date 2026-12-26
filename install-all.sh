@@ -159,3 +159,9 @@ echo " Menu    : ketik 'menu' di terminal VPS"
 # ---------- FASE 4: command ganti-domain ----------
 install -m 755 overlay-vpn/bin/ganti-domain /usr/bin/ganti-domain
 echo ">> command ganti-domain terpasang: jalankan ganti-domain domainbaru.com di terminal"
+
+# ---------- FASE 5: SYSTEM MENU versi JAGUR ----------
+[ -f /usr/bin/m-system.vendor ] || cp /usr/bin/m-system /usr/bin/m-system.vendor
+install -m 755 overlay-vpn/bin/m-system /usr/bin/m-system
+install -m 755 overlay-vpn/bin/ganti-domain /usr/bin/ganti-domain
+echo ">> SYSTEM MENU diganti versi JAGUR (semua opsi berfungsi)"

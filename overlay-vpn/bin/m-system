@@ -1,0 +1,229 @@
+#!/bin/bash
+# ============================================================
+#  SYSTEM MENU - JAGUR VPN (rebuild: semua opsi berfungsi)
+#  Versi vendor lama digantikan. Original binary disimpan:
+#  /usr/bin/m-system.vendor
+# ============================================================
+R=$(tput sgr0 2>/dev/null); G="\e[1;32m"; Y="\e[1;33m"; C="\e[1;36m"; W="\e[1;97m"
+DOMAIN=$(cat /etc/xray/domain 2>/dev/null || echo "-")
+IPVPS=$(curl -s -4 --max-time 6 ip.sb 2>/dev/null || hostname -I | awk '{print $1}')
+pause(){ echo; echo -n "   Ketik [0] kembali ke menu : "; read -r b; }
+hdr(){
+clear
+echo -e "${C}"
+echo '  ┌──────────────────────────────────────────────────────┐'
+echo '  │                    • SYSTEM MENU •                   │'
+echo '  ├──────────────────────────────────────────────────────┤'
+echo '  │ [01] • CHANGE DOMAIN    [09] • CHANGE BANNER         │'
+echo '  │ [02] • SPEEDTEST        [10] • POINTING WILDCARD     │'
+echo '  │ [03] • AUTO REBOOT      [11] • CHANGE BOT INFO       │'
+echo '  │ [04] • CHECK BANDWITH   [12] • FIX NGINX OFF         │'
+echo '  │ [05] • INSTALL WEBMIN   [13] • CEK PERFORMA VPS      │'
+echo '  │ [06] • PANEL SLOWDNS    [14] • UPDATE CORE MENU      │'
+echo '  │ [07] • GANTI TEMA       [15] • BOT DO MENU           │'
+echo '  │ [08] • LIMIT SPEED      [16] • GANTI NAMA CLIENT     │'
+echo '  │ [77] • FIX SSL          [99] • CLEAR RAM CACHE       │'
+echo '  │ [00] • BACK MENU                                     │'
+echo '  └──────────────────────────────────────────────────────┘'
+echo -e "${R}"
+echo -n "   Select menu : "
+}
+
+m_domain(){
+clear; echo -e "${Y}» GANTI DOMAIN (versi JAGUR - aman untuk tls-demux 443)${R}"
+echo "   Syarat: DNS A record domain baru sudah diarahkan ke $IPVPS (DNS only)"
+echo -n "   Domain baru : "; read -r nd
+[ -z "$nd" ] && return
+/usr/bin/ganti-domain "$nd"; pause
+}
+
+m_speed(){
+clear; speedtest-cli --simple 2>/dev/null || /usr/bin/speedtest 2>/dev/null || echo "   speedtest tidak terpasang"; pause
+}
+
+m_reboot(){
+clear; echo -e "${Y}» AUTO REBOOT${R}"
+if [ -f /etc/cron.d/autoreboot-jagur ]; then
+  echo "   Status : ON  (reboot otomatis jam 04:00 tiap hari)"
+  echo -n "   Matikan? (y/n) : "; read -r c
+  [ "$c" = "y" ] && rm -f /etc/cron.d/autoreboot-jagur && echo "   -> OFF"
+else
+  echo "   Status : OFF"
+  echo -n "   Nyalakan? (y/n) : "; read -r c
+  [ "$c" = "y" ] && { echo '0 4 * * * root /sbin/shutdown -r now' > /etc/cron.d/autoreboot-jagur; chmod 644 /etc/cron.d/autoreboot-jagur; echo "   -> ON (jam 04:00)"; }
+fi; pause
+}
+
+m_bandwith(){
+clear; echo -e "${Y}» CHECK BANDWITH${R}"; echo
+vnstat 2>/dev/null || echo "   vnstat tidak terpasang"; pause
+}
+
+m_webmin(){
+clear; echo -e "${Y}» INSTALL WEBMIN${R}"
+echo -n "   Lanjut install webmin? (y/n) : "; read -r c
+[ "$c" = "y" ] && {
+  apt-get update -qq 2>/dev/null
+  apt-get install -y -qq webmin perl libnet-ssleay-perl openssl libauthen-pam-perl libpam-runtime libio-pty-perl apt-show-versions python3 >/tmp/webmin.log 2>&1 \
+  || { echo "   coba repo resmi..."; echo "deb https://download.webmin.com/download/repository sarge contrib" > /etc/apt/sources.list.d/webmin.list; wget -qO- https://download.webmin.com/download/repository/jcameron-key.asc | apt-key add - >/dev/null 2>&1; apt-get update -qq; apt-get install -y -qq webmin >>/tmp/webmin.log 2>&1; }
+  systemctl is-active webmin >/dev/null && echo "   WEBMIN ON : https://$IPVPS:10000" || echo "   install gagal, cek /tmp/webmin.log"
+}
+pause
+}
+
+m_slowdns(){
+clear; echo -e "${Y}» PANEL SLOWDNS (JAGUR)${R}"
+echo "   Service : $(systemctl is-active dnstt-server 2>/dev/null)"
+echo "   NS      : dns.jagurvpn.my.id -> ns.jagurvpn.my.id"
+echo "   Pubkey  : $(cat /etc/slowdns/server.pub 2>/dev/null | cut -c1-20)..."
+echo
+echo "   [1] Restart SlowDNS   [2] Stop/Start   [0] Kembali"
+echo -n "   Pilih : "; read -r c
+case "$c" in
+ 1) systemctl restart dnstt-server && echo "   -> restarted";;
+ 2) systemctl is-active dnstt-server >/dev/null && systemctl stop dnstt-server && echo "   -> stopped" || { systemctl start dnstt-server && echo "   -> started"; };;
+esac; pause
+}
+
+m_banner(){
+clear; echo -e "${Y}» CHANGE BANNER${R}"
+echo "   [1] Pasang banner BOCIM VPN × JAGUR (default)"
+echo "   [2] Tulis banner sendiri (1 baris teks)"
+echo -n "   Pilih : "; read -r c
+case "$c" in
+ 1) [ -f /root/jagurvpn-new/overlay-vpn/etc/banner ] && cp /root/jagurvpn-new/overlay-vpn/etc/banner /etc/dropbear/banner && echo "   -> banner BOCIM dipasang";;
+ 2) echo -n "   Teks banner : "; read -r bt; [ -n "$bt" ] && echo "$bt" > /etc/dropbear/banner && echo "   -> banner diganti";;
+esac
+grep -q "\-b /etc/dropbear/banner" /etc/default/dropbear 2>/dev/null || sed -i 's|^DROPBEAR_ARGS=.*|DROPBEAR_ARGS="-b /etc/dropbear/banner"|' /etc/default/dropbear
+systemctl restart dropbear 2>/dev/null; pause
+}
+
+m_wildcard(){
+clear; echo -e "${Y}» POINTING WILDCARD (acme.sh + Cloudflare)${R}"
+echo -n "   CF API Token : "; read -r tk
+echo -n "   Domain dasar (mis. jagurvpn.my.id) : "; read -r bd
+[ -z "$tk" ] || [ -z "$bd" ] && { echo "   batal"; pause; return; }
+export CF_Token="$tk"
+~/.acme.sh/acme.sh --issue --dns dns_cf -d "*.$bd" -d "$bd" --keylength ec-256 >/tmp/acme-wc.log 2>&1 \
+|| { echo "   issue gagal, cek /tmp/acme-wc.log"; pause; return; }
+~/.acme.sh/acme.sh --install-cert -d "*.$bd" --ecc \
+ --fullchain-file /etc/xray/certs/fullchain.pem \
+ --key-file /etc/xray/certs/privkey.pem \
+ --reloadcmd "cp -f /etc/xray/certs/fullchain.pem /etc/xray/xray.crt; cp -f /etc/xray/certs/privkey.pem /etc/xray/xray.key; chown -R root:xray /etc/xray/certs; systemctl restart nginx xray tls-demux" >>/tmp/acme-wc.log 2>&1
+echo "   -> wildcard cert *.$bd terpasang di /etc/xray/certs"
+echo "   (opsional: buat A record * -> IP VPS di Cloudflare biar semua subdomain nyampe)"
+pause
+}
+
+m_botinfo(){
+clear; echo -e "${Y}» CHANGE BOT INFO${R}"
+echo -n "   Bot Token baru (kosong=skip) : "; read -r bt
+echo -n "   ID Admin baru  (kosong=skip) : " ; read -r ad
+for f in /etc/dobot/kyt/var.txt /usr/bin/kyt/var.txt; do
+  [ -f "$f" ] || continue
+  [ -n "$bt" ] && sed -i "s|^BOT_TOKEN = .*|BOT_TOKEN = \"${bt}\"|" "$f"
+  [ -n "$ad" ] && sed -i "s|^ADMIN = .*|ADMIN = \"${ad}\"|" "$f"
+done
+[ -n "$bt$ad" ] && systemctl restart dobot && echo "   -> dobot restart, info bot diganti"
+pause
+}
+
+m_fixnginx(){
+clear; echo -e "${Y}» FIX NGINX OFF${R}"
+cp -f /etc/xray/certs/fullchain.pem /etc/xray/xray.crt 2>/dev/null
+cp -f /etc/xray/certs/privkey.pem   /etc/xray/xray.key 2>/dev/null
+nginx -t 2>&1 | tail -1 && systemctl restart nginx && echo "   nginx -> $(systemctl is-active nginx)"
+pause
+}
+
+m_performa(){
+clear; echo -e "${Y}» CEK PERFORMA VPS${R}"; echo
+uptime
+echo; free -m | head -2
+echo; df -h / | tail -1
+echo; echo -n "   Load CPU : "; nproc; echo -n "   core, IP : $IPVPS"; pause
+}
+
+m_updatecore(){
+clear; echo -e "${Y}» UPDATE CORE MENU${R}"
+cd /root/jagurvpn-new 2>/dev/null || { echo "   repo tidak ada di /root/jagurvpn-new"; pause; return; }
+git pull -q 2>/dev/null && echo "   repo di-update"
+cp -f overlay-vpn/bin/xray-run.sh overlay-vpn/bin/tls-demux.py /usr/local/bin/ && chmod +x /usr/local/bin/*
+cp -f overlay-vpn/bin/ganti-domain /usr/bin/ && chmod 755 /usr/bin/ganti-domain
+cp -f overlay-vpn/bin/m-system /usr/bin/ && chmod 755 /usr/bin/m-system
+cp -f overlay-vpn/nginx/xray.conf /etc/nginx/conf.d/
+systemctl daemon-reload; systemctl restart nginx xray tls-demux 2>/dev/null
+echo "   -> core menu & tuning di-update"; cd /root; pause
+}
+
+m_botmenu(){
+/usr/bin/m-bot
+}
+
+m_nama(){
+clear; echo -e "${Y}» GANTI NAMA CLIENT${R}"
+echo -n "   Nama client baru : "; read -r nc
+[ -z "$nc" ] && return
+echo "$nc" > /etc/xray/client
+# update label di config xray (remark) bila ada
+sed -i "s/\"remark\"[^,]*/\"remark\":\"${nc}\"/g" /etc/xray/config.json 2>/dev/null
+systemctl restart xray 2>/dev/null
+echo "   -> nama client: $nc"; pause
+}
+
+m_fixssl(){
+clear; echo -e "${Y}» FIX SSL${R}"
+cp -f /etc/xray/certs/fullchain.pem /etc/xray/xray.crt 2>/dev/null
+cp -f /etc/xray/certs/privkey.pem /etc/xray/xray.key 2>/dev/null
+chown -R root:xray /etc/xray/certs; chmod 640 /etc/xray/certs/*
+chmod 644 /etc/xray/xray.crt; chmod 640 /etc/xray/xray.key
+nginx -t >/dev/null 2>&1 && systemctl restart nginx
+systemctl restart xray tls-demux 2>/dev/null
+echo "   SSL/443 -> $(echo | openssl s_client -connect 127.0.0.1:443 -servername $DOMAIN 2>/dev/null | grep -c 'Verify return code: 0') OK"
+echo "   nginx=$(systemctl is-active nginx) xray=$(systemctl is-active xray) tls-demux=$(systemctl is-active tls-demux)"
+pause
+}
+
+m_ram(){
+sync; echo 3 > /proc/sys/vm/drop_caches 2>/dev/null
+echo "   RAM cache dibersihkan"; free -m | head -2; pause
+}
+
+m_limit(){
+clear; echo -e "${Y}» LIMIT SPEED (eth0)${R}"
+IF=$(ip route | grep default | awk '{print $5; exit}')
+echo "   Interface : $IF"
+echo -n "   Speed limit Mbps (0 = hapus limit) : "; read -r mb
+if [ "$mb" = "0" ]; then
+  tc qdisc del dev "$IF" root 2>/dev/null && echo "   -> limit dihapus"
+elif [ -n "$mb" ]; then
+  tc qdisc replace dev "$IF" root tbf rate "${mb}mbit" burst 32kbit latency 400ms && echo "   -> limit ${mb}mbit aktif"
+fi; pause
+}
+
+while true; do
+hdr
+read -r pilih
+case "$pilih" in
+ 1) m_domain;;
+ 2) m_speed;;
+ 3) m_reboot;;
+ 4) m_bandwith;;
+ 5) m_webmin;;
+ 6) m_slowdns;;
+ 7) m-theme;;
+ 8) m_limit;;
+ 9) m_banner;;
+ 10) m_wildcard;;
+ 11) m_botinfo;;
+ 12) m_fixnginx;;
+ 13) m_performa;;
+ 14) m_updatecore;;
+ 15) m_botmenu;;
+ 16) m_nama;;
+ 77) m_fixssl;;
+ 99) m_ram;;
+ 0|00) clear; exit 0;;
+ *) ;;
+esac
+done
