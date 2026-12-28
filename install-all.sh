@@ -165,3 +165,13 @@ echo ">> command ganti-domain terpasang: jalankan ganti-domain domainbaru.com di
 install -m 755 overlay-vpn/bin/m-system /usr/bin/m-system
 install -m 755 overlay-vpn/bin/ganti-domain /usr/bin/ganti-domain
 echo ">> SYSTEM MENU diganti versi JAGUR (semua opsi berfungsi)"
+
+# ---------- FASE 6: auto-heal abis reboot ----------
+install -m 755 overlay-vpn/bin/jagur-bootcheck.sh /usr/local/bin/
+cp -f overlay-vpn/systemd/jagur-bootcheck.service /etc/systemd/system/
+cat > /etc/tmpfiles.d/stunnel4.conf <<E2
+d /run/stunnel4 0755 root root -
+E2
+systemd-tmpfiles --create /etc/tmpfiles.d/stunnel4.conf
+systemctl daemon-reload; systemctl enable jagur-bootcheck stunnel-jagur tls-demux ws-nontls >/dev/null 2>&1
+echo ">> auto-heal pasca-reboot terpasang"

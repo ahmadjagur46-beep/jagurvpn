@@ -1,0 +1,11 @@
+[Unit]
+Description=JAGUR VPN boot health check
+After=network-online.target stunnel.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/jagur-bootcheck.sh
+
+[Install]
+WantedBy=multi-user.target
